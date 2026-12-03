@@ -1,0 +1,19 @@
+# Datasets and archives
+BUSBRA/
+BUSI/
+datasets/
+*.zip
+
+# Model weights and checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Environment
+.env
