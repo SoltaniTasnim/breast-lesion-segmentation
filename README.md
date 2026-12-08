@@ -39,8 +39,6 @@ Le code de prédiction est dans `application/inference.py`. Les seuils, pondéra
 
 Quatre pages : accueil, analyse d'une image importée, performances enregistrées et architectures finales. Les datasets ne sont pas nécessaires pour analyser une nouvelle image. L'exactitude des pixels nécessite un masque de référence réel et aligné.
 
-Les graphiques et exemples importants sont réunis dans un fichier : [Figures finales](output/pdf/RoseVision_AI_Figures_finales.pdf).
-
 Les CSV/JSON de `frozen_test_results/`, `v4_integration_validation/` et `application/filtered_evaluation_results/` alimentent les tableaux et graphiques interactifs. Les résultats externes filtrés concernent 679 images après quatre exclusions pour alignement non vérifié, et non les 683 images du catalogue original.
 
 Le test interne a déjà été consulté pendant le développement. Ses métriques ne constituent pas une évaluation aveugle intacte. Les scores ne sont pas des probabilités cliniques calibrées. Prototype académique.

@@ -8,8 +8,6 @@
 /frozen_evaluation/*
 !/frozen_test_results/
 /frozen_test_results/*
-!/output/
-/output/*
 !/training/
 /training/*
 !/v4_integration_validation/
@@ -26,9 +24,6 @@
 /frozen_test_results/external/*
 !/frozen_test_results/internal/
 /frozen_test_results/internal/*
-!/output/pdf/
-/output/pdf/*
-!/.gitattributes
 !/.gitignore
 !/README.md
 !/application/.streamlit/config.toml
@@ -70,7 +65,6 @@
 !/frozen_test_results/internal/roc_GLOBAL.csv
 !/frozen_test_results/internal/segmentation_metrics.csv
 !/last_unet_v8.pt
-!/output/pdf/RoseVision_AI_Figures_finales.pdf
 !/training/common.py
 !/training/data.py
 !/training/requirements.txt
@@ -87,3 +81,6 @@
 !/v9_corrected_results/best_eligible_unet_v9.pt
 !/v9_corrected_results/selected_config_v9.json
 !/v9_corrected_results/training_history_v9.csv
+
+# PDF documents stay local.
+*.pdf
