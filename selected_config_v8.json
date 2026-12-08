@@ -1,0 +1,28 @@
+{
+  "epoch": 0,
+  "method": "TTA",
+  "threshold": 0.5,
+  "presence_threshold": 0.0,
+  "manifest_sha256": "76540149507f6cb38bfe7cf3e0531d261c322b0a1590c6859828ce8906153af7",
+  "metrics": {
+    "gate": 0.0,
+    "normal_fpr": 1.0,
+    "lesion_dice": 0.8639257667683494,
+    "lesion_recall": 0.875244053080678,
+    "bra_dice": 0.9048409298009855,
+    "bra_recall": 0.909455585004893,
+    "bra_miss_count": 0,
+    "bra_benign_dice": 0.9141740709222773,
+    "bra_benign_recall": 0.9274509171003936,
+    "bra_malignant_dice": 0.8871270088973094,
+    "bra_malignant_recall": 0.8753011791909836,
+    "busi_dice": 0.7453552943064244,
+    "busi_recall": 0.776100429953361,
+    "busi_miss_count": 4,
+    "busi_benign_dice": 0.7478918937340919,
+    "busi_benign_recall": 0.7786038097213296,
+    "busi_malignant_dice": 0.7396056689370452,
+    "busi_malignant_recall": 0.7704261024792989,
+    "score": 0.660078489642964
+  }
+}

@@ -1,0 +1,4 @@
+* text=auto
+*.pt binary
+*.png binary
+v7_preparation/manifest_v7.csv -text

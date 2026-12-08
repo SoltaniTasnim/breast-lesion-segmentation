@@ -1,0 +1,79 @@
+ROSEVISION AI - EXISTING LOCAL STREAMLIT APPLICATION
+
+START
+Open application and double-click Lancer_logiciel.cmd.
+Keep the launcher window open while presenting.
+Local URL: http://127.0.0.1:8501
+If dependencies are missing, run Installer_logiciel.cmd once, then launch again.
+
+Manual command FROM THE PROJECT ROOT:
+.\application\.venv\Scripts\python.exe -B -m streamlit run .\application\app.py --server.address 127.0.0.1 --server.port 8501 --server.maxUploadSize 16 --server.fileWatcherType none --browser.gatherUsageStats false
+
+Manual command FROM THE APPLICATION FOLDER:
+.venv\Scripts\python.exe -B -m streamlit run app.py
+
+WORKSPACE
+Dashboard: real project counts, frozen internal metrics and pipeline overview.
+AI Analysis: upload PNG/JPG/JPEG or select a real validation example, then click
+Analyze Ultrasound. Select CPU, or GPU if CUDA is available in this environment.
+Segmentation Lab: inspect saved evaluated masks, error maps, contours and zoom.
+Model Performance: validation, internal, external and dataset comparison.
+Model Architecture: actual source-informed networks and educational diagrams.
+Experimental History: segmentation V1-V13 and classification V1-V5 evidence.
+Dataset Explorer: real class/split counts, annotations and saved image statistics.
+About the Project: methods, results, contributions and limitations.
+
+INFERENCE AND EXPORTS
+Five checkpoints are verified against frozen_evaluation/frozen_config.json:
+- v9_corrected_results/best_eligible_unet_v9.pt
+- last_unet_v8.pt
+- best_classifier.pt
+- classifier_epoch_01.pt
+- classifier_v4_results/best_classifier_v4.pt
+Segmentation: V9 Corrected 75% + V8 25%.
+Presence: V1 25% + V3 epoch 1 75%. Malignancy: V1 25% + V4 epoch 9 75%.
+Thresholds: presence 0.265, malignancy 0.30, segmentation 0.50.
+Both frozen fusion rules use original predictions independently.
+The app displays raw/fused scores, the raw mask, final mask and probability map.
+Opacity changes only visualization; it does not run inference again.
+Downloads: original PNG, binary mask PNG, overlay PNG, summary JSON and HTML report.
+Open the downloaded report in a browser to print or save as PDF.
+Masks exported at original dimensions have padding removed before restoration.
+The scientific reference grid remains 256 x 256.
+
+OPTIONAL GROUND TRUTH
+Supply an annotation aligned with the exact original image, at the same size.
+Choose Binary mask for 0/1 or 0/255 PNG. Choose Colored foreground on black for
+actual RGB annotation masks; every nonblack RGB pixel is then foreground.
+Inspect the annotation overlay and confirm its alignment to calculate metrics.
+Misaligned or differently sized annotations must be reviewed outside this app.
+Empty references are excluded from lesion Dice; false detections are reported.
+
+EVALUATION ARTIFACTS
+Internal results: frozen_test_results/internal (391 images).
+Validation: v4_integration_validation (403 images), with scalar metrics rebuilt
+from the saved final predictions and pixel counts using the frozen recipe.
+Original external: frozen_test_results/external (683-image release).
+Filtered external: application/filtered_evaluation_results (679-image subset).
+The four alignment exclusions are documented separately; do not report this
+filtered evaluation as the complete 683-image cohort.
+Missing or incomplete external results show External evaluation pending.
+Dashboard and Performance check result artifacts every 30 seconds.
+This application does not start or interrupt evaluation or training jobs.
+
+PRESERVATION AND LIMITATIONS
+The existing app was upgraded inside application; no second app is needed.
+Original datasets, model weights, training scripts and results are read only.
+Older UI files are backed up under application/.runtime/before-rosevision.
+Uploads are processed locally in memory; no external AI service is used.
+Scores are uncalibrated. A fused score of 1 is not medical certainty.
+Mask/classification disagreement is displayed. Pixel area is not area in mm2.
+The internal test was consulted during development; one external image had
+previously been inspected informally. BUSI similarity groups do not establish
+patient-level independence. No prospective clinical validation has been done.
+
+This application is an academic research prototype and is not intended for
+clinical diagnosis or medical decision-making.
+
+STOP
+Press Ctrl+C in the launcher window to stop that server.
