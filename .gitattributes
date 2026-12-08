@@ -1,4 +1,4 @@
 * text=auto
-*.pt binary
+*.pt binary -delta
 *.png binary
 v7_preparation/manifest_v7.csv -text
