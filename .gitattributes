@@ -1,4 +1,6 @@
 * text=auto
 *.pt binary -delta
 *.png binary
+*.pdf binary
 v7_preparation/manifest_v7.csv -text
+training/v4_reference_predictions.csv -text

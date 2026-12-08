@@ -25,14 +25,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from inference import ModelService, check_assets, validate_image
-from project_data import dashboard_data, load_manifest
-from performance_pages import render_datasets, render_performance, render_segmentation_lab
-from research_pages import render_about, render_architecture, render_history
+from project_data import dashboard_data
+from performance_pages import render_performance
+from research_pages import render_architecture
 
 PINK = "#D63384"
 COLORS = {"normal": "#16A34A", "benign": "#F59E0B", "malignant": "#DC2626"}
-PAGES = ["Dashboard", "AI Analysis", "Segmentation Lab", "Model Performance",
-         "Model Architecture", "Experimental History", "Dataset Explorer", "About the Project"]
+PAGES = ["Dashboard", "AI Analysis", "Model Performance", "Model Architecture"]
 DISCLAIMER = ("This application is an academic research prototype and is not intended "
               "for clinical diagnosis or medical decision-making.")
 RIBBON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-label="Pink awareness ribbon"><path d="M22 8C26 2 38 2 42 8c7 10 0 23-5 31l14 18-11 5-12-19C19 28 14 18 22 8Z" fill="#D63384"/><path d="M42 8C38 2 26 2 22 8c-4 6 1 14 5 20l6 9-12 25-11-5 15-25c7-12 13-19 17-24Z" fill="#EC4899"/><path d="M25 10c3-4 11-4 14 0l-7 12Z" fill="#FFF5F8"/></svg>'''
@@ -271,25 +270,9 @@ def render_dashboard() -> None:
     st.subheader("Built for exploration and explanation")
     cards = [("Analyze an ultrasound", "Run the exact frozen models; inspect masks, score maps and reproducible exports."),
              ("Inspect the evidence", "Explore real per-image errors, confusion matrices and ROC curves."),
-             ("Explain your research", "Present model architectures, experiments and dataset limitations.")]
+             ("Explain your research", "Inspect the architectures and settings of the final models.")]
     for col, (title, text) in zip(st.columns(3), cards):
         col.markdown(f'<div class="feature"><b>{title}</b><p>{text}</p></div>', unsafe_allow_html=True)
-
-
-@st.cache_data(show_spinner=False)
-def demo_images(manifest_signature: tuple) -> list[dict]:
-    manifest = load_manifest(PROJECT_ROOT)
-    examples = []
-    for source, pathology in [("BUSBRA", "benign"), ("BUSBRA", "malignant"), ("BUSI", "benign"), ("BUSI", "malignant"), ("BUSI", "normal")]:
-        if manifest.empty:
-            break
-        subset = manifest[(manifest["Source"] == source) & (manifest["Pathology"] == pathology) & (manifest["Split"] == "val")]
-        for _, row in subset.iterrows():
-            path = (PROJECT_ROOT / row["Image"]).resolve()
-            if path.is_relative_to(PROJECT_ROOT) and path.is_file():
-                examples.append({"title": f"{source.replace('BUSBRA', 'BUS-BRA')} · {pathology.title()} · validation example", "path": str(path), "row": row.to_dict()})
-                break
-    return examples
 
 
 def evaluate_ground_truth(gt: np.ndarray, result: dict) -> dict:
@@ -317,7 +300,7 @@ def decode_ground_truth(mask: Image.Image, encoding: str = "Binary mask") -> np.
     return gray > 0
 
 
-def ground_truth_panel(original: Image.Image, result: dict, demo_row: dict | None) -> None:
+def ground_truth_panel(original: Image.Image, result: dict) -> None:
     st.subheader("Segmentation accuracy · this image")
     st.caption("Pixel accuracy compares the final predicted mask with the reference annotation for this image.")
     explanation = "Fraction of correctly labelled pixels, lesion and background combined: (TP + TN) / all pixels. This is not classification accuracy or a confidence score."
@@ -325,29 +308,16 @@ def ground_truth_panel(original: Image.Image, result: dict, demo_row: dict | Non
     accuracy_slot.metric("Pixel accuracy", "Reference required", help=explanation)
     with st.expander("Reference mask for this image", expanded=True):
         st.caption("Use an aligned binary mask for this exact image. Dimensions alone do not prove spatial alignment; inspect the overlay before confirming.")
-        source = st.radio("Annotation source", ["Upload ground truth", "Dataset annotation"], index=1, horizontal=True, key="gt_source") if demo_row else "Upload ground truth"
         truth = None
         try:
-            if source == "Dataset annotation":
-                union = np.zeros((original.height, original.width), dtype=bool)
-                for relative in json.loads(demo_row["Masks"]):
-                    path = (PROJECT_ROOT / relative).resolve()
-                    if not path.is_relative_to(PROJECT_ROOT):
-                        raise ValueError("Annotation path is outside the project.")
-                    with Image.open(path) as mask:
-                        if mask.size != original.size:
-                            raise ValueError("Image–mask size mismatch. Review alignment before evaluation.")
-                        union |= np.asarray(mask.convert("L")) >= 128
-                truth = union
-            else:
-                uploaded = st.file_uploader("Ground truth PNG", type=["png"], key="ground_truth_upload")
-                encoding = st.selectbox("Mask encoding", ["Binary mask", "Colored foreground on black"], key="gt_encoding", help="Binary accepts 0/1 or 0/255. Color encoding treats every nonblack RGB pixel as foreground; use only for an actual annotation, not an annotated ultrasound photograph.")
-                if uploaded:
-                    with Image.open(io.BytesIO(uploaded.getvalue())) as mask:
-                        validate_image(mask)
-                        if mask.size != original.size:
-                            raise ValueError(f"Ground truth is {mask.width} × {mask.height}; original is {original.width} × {original.height}. Supply the correctly aligned pair. The app does not resize a mismatched annotation.")
-                        truth = decode_ground_truth(mask, encoding)
+            uploaded = st.file_uploader("Ground truth PNG", type=["png"], key="ground_truth_upload")
+            encoding = st.selectbox("Mask encoding", ["Binary mask", "Colored foreground on black"], key="gt_encoding", help="Binary accepts 0/1 or 0/255. Color encoding treats every nonblack RGB pixel as foreground; use only for an actual annotation, not an annotated ultrasound photograph.")
+            if uploaded:
+                with Image.open(io.BytesIO(uploaded.getvalue())) as mask:
+                    validate_image(mask)
+                    if mask.size != original.size:
+                        raise ValueError(f"Ground truth is {mask.width} × {mask.height}; original is {original.width} × {original.height}. Supply the correctly aligned pair. The app does not resize a mismatched annotation.")
+                    truth = decode_ground_truth(mask, encoding)
             if truth is None:
                 st.info("Add the real reference mask to calculate this image's pixel accuracy.")
                 return
@@ -367,26 +337,13 @@ def ground_truth_panel(original: Image.Image, result: dict, demo_row: dict | Non
 
 def render_analysis(status: dict, fingerprint: tuple) -> None:
     hero("LOCAL INFERENCE · FROZEN MODELS", "From ultrasound to visual evidence.",
-         "Import an anonymized ultrasound or explore a real validation example. Inspect the final class alongside the actual segmentation and model outputs.")
+         "Import an anonymized ultrasound image. Inspect the final class alongside the actual segmentation and model outputs.")
     controls, preview = st.columns([1, 1.25], gap="large")
-    image_data = None; filename = None; demo_row = None
+    image_data = None; filename = None
     with controls:
-        source_mode = st.radio("Image source", ["Upload an image", "Explore a dataset example"], horizontal=True, key="source_mode")
-        if source_mode == "Upload an image":
-            uploaded = st.file_uploader("Drop an ultrasound image here", type=["png", "jpg", "jpeg"], key="ultrasound_upload", help="PNG/JPG/JPEG, up to 16 MB. Files are processed locally in memory.")
-            if uploaded:
-                image_data = uploaded.getvalue(); filename = uploaded.name
-        else:
-            manifest = PROJECT_ROOT / "v7_preparation/manifest_v7.csv"
-            signature = (manifest.stat().st_mtime_ns, manifest.stat().st_size) if manifest.is_file() else ()
-            examples = demo_images(signature)
-            if examples:
-                selected = st.selectbox("Validation example", range(len(examples)), format_func=lambda i: examples[i]["title"], key="demo_index")
-                item = examples[selected]; image_data = Path(item["path"]).read_bytes()
-                filename = Path(item["path"]).name; demo_row = item["row"]
-                st.caption("The label describes the dataset reference and is never passed to the models. These examples are from validation, not a new independent test.")
-            else:
-                st.info("Dataset examples are unavailable. Upload an image to analyze.")
+        uploaded = st.file_uploader("Drop an ultrasound image here", type=["png", "jpg", "jpeg"], key="ultrasound_upload", help="PNG/JPG/JPEG, up to 16 MB. Files are processed locally in memory.")
+        if uploaded:
+            image_data = uploaded.getvalue(); filename = uploaded.name
         device_options = ["CPU", "GPU"] if cuda_available() else ["CPU"]
         device_label = st.selectbox("Compute device", device_options, key="compute_device")
         device = "cuda" if device_label == "GPU" else "cpu"
@@ -430,7 +387,7 @@ def render_analysis(status: dict, fingerprint: tuple) -> None:
         st.warning("Classification and segmentation disagree. The actual final mask remains visible for inspection.")
     if result["mask_removed"]:
         st.info("The frozen segmentation rule removed the raw mask. Both the original ensemble mask and final mask are available below; this is part of the evaluated pipeline.")
-    ground_truth_panel(original, result, demo_row)
+    ground_truth_panel(original, result)
     st.subheader("Inspect the segmentation")
     opacity = st.slider("Overlay opacity", .0, 1.0, .45, .05, key="overlay_opacity", help="Changes visualization only. Your models are not run again.")
     overlay = overlay_image(original, result["mask_original"], decision, opacity)
@@ -494,10 +451,6 @@ def live_performance() -> None:
 
 if page == "Dashboard": live_dashboard()
 elif page == "AI Analysis": render_analysis(status, fingerprint)
-elif page == "Segmentation Lab": render_segmentation_lab(PROJECT_ROOT)
 elif page == "Model Performance": live_performance()
 elif page == "Model Architecture": render_architecture(PROJECT_ROOT)
-elif page == "Experimental History": render_history(PROJECT_ROOT)
-elif page == "Dataset Explorer": render_datasets(PROJECT_ROOT)
-elif page == "About the Project": render_about(PROJECT_ROOT)
 st.markdown(f'<div class="footer-note">{DISCLAIMER}<br>RoseVision AI · Frozen research pipeline · All uploaded images are processed locally.</div>', unsafe_allow_html=True)
